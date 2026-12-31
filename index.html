@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crossword Club | Word Games</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+  --ink:#29263b;
+  --purple:#7965b5;
+  --cream:#faf8f5;
+  --lavender:#eeeafa;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ color:var(--ink);
+ font-family:'DM Sans',sans-serif;
+ background:
+ radial-gradient(circle at 10% 10%,#e5dcfa 0,transparent 35%),
+ radial-gradient(circle at 90% 85%,#dceee7 0,transparent 35%),
+ linear-gradient(135deg,#faf8f5,#f1eff8);
+}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:22px 7%;
+}
+.logo{font-family:'Playfair Display';font-size:27px}
+.logo span{color:var(--purple)}
+.stats{display:flex;gap:15px;font-size:13px}
+.pill{background:white;padding:10px 16px;border-radius:30px}
+main{max-width:1050px;margin:35px auto;padding:20px}
+h1{
+ font-family:'Playfair Display';font-size:clamp(35px,6vw,57px);
+ text-align:center;margin-bottom:8px;
+}
+.subtitle{text-align:center;color:#827d90;margin-bottom:35px}
+.difficulties{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:15px;margin-bottom:25px;
+}
+.tier{
+ border:1px solid #e5e0ef;background:#ffffffbd;
+ padding:20px;border-radius:20px;cursor:pointer;
+ transition:.2s;text-align:left;color:var(--ink);
+}
+.tier:hover,.tier.active{
+ transform:translateY(-4px);
+ border:2px solid var(--purple);
+ background:white;
+}
+.tier h3{margin:8px 0}
+.tier p{font-size:12px;color:#858092}
+.levels{
+ display:grid;grid-template-columns:repeat(9,1fr);
+ gap:10px;margin:20px 0 35px;
+}
+.level{
+ aspect-ratio:1;border:0;border-radius:13px;
+ background:white;color:var(--purple);
+ font-weight:700;font-size:15px;cursor:pointer;
+ box-shadow:0 3px 12px #30214c0c;
+}
+.level.locked{opacity:.4;cursor:not-allowed}
+.level.done{background:#dceee5;color:#38785c}
+.level.selected{background:var(--purple);color:white}
+.game{
+ background:#ffffffcf;border:1px solid #e7e1ef;
+ border-radius:25px;padding:25px;
+ box-shadow:0 15px 50px #493b6310;
+}
+.game-top{
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:10px;
+}
+#grid{
+ display:grid;grid-template-columns:repeat(9,1fr);
+ gap:4px;max-width:430px;width:100%;
+ margin:25px auto;
+}
+.cell{
+ aspect-ratio:1;position:relative;
+ background:#eeeafa;border-radius:5px;
+}
+.cell input{
+ width:100%;height:100%;border:0;
+ background:transparent;text-align:center;
+ text-transform:uppercase;font-weight:700;
+ font-size:clamp(14px,3vw,22px);
+ color:#39334e;outline:none;
+}
+.cell input:focus{background:#dcd2f8;border-radius:5px}
+.cell.black{background:#39354b}
+.cell .number{
+ position:absolute;top:2px;left:3px;
+ font-size:8px;pointer-events:none;z-index:2;
+}
+.clues{
+ display:grid;grid-template-columns:1fr 1fr;gap:25px;
+}
+.clues h3{font-family:'Playfair Display'}
+.clue{
+ padding:10px;border-radius:9px;
+ cursor:pointer;font-size:13px;
+}
+.clue:hover,.clue.active{background:#eeeafa}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button.action{
+ border:0;border-radius:12px;padding:13px 20px;
+ cursor:pointer;font-weight:600;
+ background:#eeeafa;color:#514477;
+}
+button.primary{background:var(--purple);color:white}
+#message{text-align:center;margin:15px;color:#54866c;font-weight:600}
+footer{text-align:center;padding:30px;color:#9690a2;font-size:12px}
+@media(max-width:600px){
+ main{padding:12px}
+ .levels{grid-template-columns:repeat(6,1fr)}
+ .clues{grid-template-columns:1fr}
+ .game{padding:13px}
+ header{padding:15px}
+ .stats{gap:5px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">Crossword<span>Club.</span></div>
+ <div class="stats">
+  <div class="pill">⭐ <span id="points">0</span></div>
+  <div class="pill">🏆 <span id="completed">0</span>/27</div>
+ </div>
+</header>
+
+<main>
+ <h1>A little word magic.</h1>
+ <p class="subtitle">Take a break. Think a little. Discover a lot.</p>
+
+ <div class="difficulties">
+  <button class="tier active" onclick="setTier(0,this)">
+   <div>🌱 EASY</div><h3>Beginner</h3>
+   <p>Simple words · 3–5 letters</p>
+  </button>
+  <button class="tier" onclick="setTier(1,this)">
+   <div>🌙 MEDIUM</div><h3>Explorer</h3>
+   <p>Trickier clues · 4–7 letters</p>
+  </button>
+  <button class="tier" onclick="setTier(2,this)">
+   <div>🔥 HARD</div><h3>Mastermind</h3>
+   <p>Complex clues · 5–9 letters</p>
+  </button>
+ </div>
+
+ <h3>Choose your level</h3>
+ <div class="levels" id="levels"></div>
+
+ <section class="game">
+  <div class="game-top">
+   <div>
+    <small id="tierLabel">EASY MODE</small>
+    <h2 id="levelTitle">Level 01</h2>
+   </div>
+   <div class="pill">⏱ <span id="timer">00:00</span></div>
+  </div>
+
+  <div id="grid"></div>
+
+  <div class="clues">
+   <div><h3>Across →</h3><div id="across"></div></div>
+   <div><h3>Down ↓</h3><div id="down"></div></div>
+  </div>
+
+  <div class="actions">
+   <button class="action primary" onclick="check()">Check answers</button>
+   <button class="action" onclick="hint()">💡 Hint</button>
+   <button class="action" onclick="reveal()">Reveal</button>
+   <button class="action" onclick="loadLevel(current)">Reset</button>
+  </div>
+  <div id="message"></div>
+ </section>
+</main>
+<footer>✦ CROSSWORD CLUB · A little curiosity goes a long way ✦</footer>
+
+<script>
+// Nine levels per difficulty: 27 total.
+const banks = [
+[
+[['CAT','Pet that meows'],['SUN','Star in our sky'],['PEN','Tool for writing']],
+[['DOG','Loyal furry friend'],['RED','Colour of a rose'],['HAT','Something worn on your head']],
+[['BEE','Insect that makes honey'],['ICE','Frozen water'],['OWL','Night bird']],
+[['CUP','Used for drinking'],['MAP','Shows directions'],['KEY','Opens a lock']],
+[['BAT','Flying night mammal'],['EGG','Laid by a hen'],['JAM','Fruit spread']],
+[['ANT','Tiny hard-working insect'],['SKY','Above our heads'],['BOX','Container for things']],
+[['FOX','Clever wild animal'],['TEA','Warm drink'],['BUS','Public transport']],
+[['PIG','Farm animal that oinks'],['CAR','Four-wheeled vehicle'],['NET','Catches fish']],
+[['COW','Farm animal that gives milk'],['BED','Place to sleep'],['RUG','Floor covering']]
+],
+[
+[['APPLE','A fruit that keeps the doctor away'],['EARTH','Our home planet'],['CHAIR','Something you sit on']],
+[['OCEAN','Vast body of salt water'],['PLANT','Living green thing'],['BREAD','Baked food']],
+[['MUSIC','Art of organised sound'],['LIGHT','Opposite of darkness'],['SMILE','Happy facial expression']],
+[['RIVER','Flowing body of water'],['CLOUD','Floats in the sky'],['TRAIN','Runs on railway tracks']],
+[['BRAVE','Showing courage'],['DREAM','Something you see while sleeping'],['STONE','Hard natural material']],
+[['SPACE','Where the stars are'],['GRAPE','Small juicy fruit'],['CLOCK','Tells the time']],
+[['TIGER','Striped wild cat'],['SUGAR','Sweet ingredient'],['PLANE','Flying machine']],
+[['BEACH','Sandy seaside place'],['BLOOM','To produce flowers'],['NIGHT','Opposite of day']],
+[['CROWN','Worn by a monarch'],['FROST','Ice crystals on a surface'],['HEART','Organ that pumps blood']]
+],
+[
+[['WHISPER','Speak very softly'],['JOURNEY','A long trip'],['MYSTERY','Something unexplained']],
+[['ANCIENT','Very old or historic'],['GLACIER','Slow-moving mass of ice'],['COMPASS','Device used to find direction']],
+[['HORIZON','Where sky meets earth'],['ENIGMA','A puzzling mystery'],['ORCHARD','Garden of fruit trees']],
+[['CURIOSITY','Desire to discover'],['TREASURE','Valuable hidden riches'],['MELODY','A sequence of musical notes']],
+[['ASTRONAUT','Person who travels in space'],['PARADISE','A perfect place'],['WILDERNESS','Untamed natural land']],
+[['SPECTRUM','Range of colours'],['ECLIPSE','When one celestial body blocks another'],['VOLCANO','Mountain that can erupt']],
+[['DISCOVER','Find something new'],['FRAGILE','Easily broken'],['MARVEL','Something amazing']],
+[['INTRIGUE','A feeling of curiosity'],['OBSCURE','Not easily understood'],['SERENITY','State of peacefulness']],
+[['BLUEPRINT','Detailed design plan'],['LABYRINTH','A complicated maze'],['PERSEVERANCE','Continuing despite difficulty']]
+]
+];
+
+let tier=0,level=0,current=0,seconds=0;
+let timerInterval;
+let solved={};
+let entries=[],numbers={},wordEntries=[];
+
+function setTier(t,btn){
+ tier=t;
+ document.querySelectorAll('.tier').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+ level=0;renderLevels();loadLevel(0);
+}
+function renderLevels(){
+ const el=document.getElementById('levels');
+ el.innerHTML='';
+ for(let i=0;i<9;i++){
+  let b=document.createElement('button');
+  b.className='level';
+  b.textContent=i+1;
+  if(solved[tier+'-'+i])b.classList.add('done');
+  if(i===level)b.classList.add('selected');
+  b.onclick=()=>{if(i===0||solved[tier+'-'+(i-1)]){level=i;renderLevels();loadLevel(i)}};
+  if(i>0&&!solved[tier+'-'+(i-1)])b.classList.add('locked');
+  el.appendChild(b);
+ }
+}
+function makeGrid(words){
+ // Place the first word horizontally, then cross subsequent words.
+ const size=15;
+ let cells=Array.from({length:size},()=>Array(size).fill(null));
+ let placed=[];
+ words.forEach((w,index)=>{
+  let best=null;
+  if(index===0){
+   best={r:7,c:Math.floor((size-w.a.length)/2),dir:0};
+  }else{
+   for(let p of placed){
+    for(let i=0;i<w.a.length;i++){
+     for(let j=0;j<p.a.length;j++){
+      if(w.a[i]!==p.a[j])continue;
+      let r=p.r+(p.dir===1?j:0);
+      let c=p.c+(p.dir===0?j:0);
+      let dir=1-p.dir;
+      let nr=r-(dir===1?i:0);
+      let nc=c-(dir===0?i:0);
+      if(nr<0||nc<0||nr+(dir===1?w.a.length:1)>size||nc+(dir===0?w.a.length:1)>size)continue;
+      let ok=true;
+      for(let k=0;k<w.a.length;k++){
+       let rr=nr+(dir===1?k:0),cc=nc+(dir===0?k:0);
+       let old=cells[rr][cc];
+       if(old&&old.letter!==w.a[k])ok=false;
+       if(old&&old.owner===index)ok=false;
+      }
+      if(ok){best={r:nr,c:nc,dir};break}
+     }
+     if(best)break;
+    }
+    if(best)break;
+   }
+  }
+  if(!best){
+   best={r:Math.min(size-1,1+index*2),c:2,dir:0};
+  }
+  let p={...best,a:w.a,clue:w.clue,index};
+  placed.push(p);
+  for(let k=0;k<w.a.length;k++){
+   let r=p.r+(p.dir===1?k:0),c=p.c+(p.dir===0?k:0);
+   if(r<size&&c<size)cells[r][c]={letter:w.a[k],owner:index};
+  }
+ });
+ return {cells,placed};
+}
+function loadLevel(n){
+ current=n;seconds=0;clearInterval(timerInterval);
+ timerInterval=setInterval(()=>{seconds++;document.getElementById('timer').textContent=
+ String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')},1000);
+ document.getElementById('tierLabel').textContent=['EASY MODE','MEDIUM MODE','HARD MODE'][tier];
+ document.getElementById('levelTitle').textContent='Level '+String(n+1).padStart(2,'0');
+ document.getElementById('message').textContent='';
+ let result=makeGrid(banks[tier][n]);
+ entries=result.cells;
+ wordEntries=result.placed;
+ drawGrid();drawClues();
+}
+function drawGrid(){
+ let grid=document.getElementById('grid');grid.innerHTML='';
+ let used=wordEntries.map(p=>p.r+','+p.c);
+ let count=0;
+ numbers={};
+ wordEntries.forEach((p,i)=>numbers[p.r+','+p.c]=i+1);
+ let occupied=entries.map((row,r)=>row.map((cell,c)=>cell?{r,c}:null).filter(Boolean)).flat();
+ let minR=Math.min(...occupied.map(x=>x.r)),maxR=Math.max(...occupied.map(x=>x.r));
+ let minC=Math.min(...occupied.map(x=>x.c)),maxC=Math.max(...occupied.map(x=>x.c));
+ grid.style.gridTemplateColumns=`repeat(${maxC-minC+1},1fr)`;
+ for(let r=minR;r<=maxR;r++)for(let c=minC;c<=maxC;c++){
+  let cell=document.createElement('div');
+  let data=entries[r][c];
+  cell.className='cell'+(data?'':' black');
+  if(data){
+   if(numbers[r+','+c]){
+    let num=document.createElement('span');num.className='number';num.textContent=numbers[r+','+c];cell.appendChild(num);
+   }
+   let input=document.createElement('input');
+   input.maxLength=1;input.autocomplete='off';
+   input.dataset.r=r;input.dataset.c=c;
+   input.value=data.value||'';
+   input.addEventListener('input',()=>{
+    input.value=input.value.toUpperCase().replace(/[^A-Z]/g,'');
+    data.value=input.value;
+    if(input.value){
+     let inputs=[...grid.querySelectorAll('input')];
+     let idx=inputs.indexOf(input);
+     inputs[idx+1]?.focus();
+    }
+   });
+   input.addEventListener('keydown',e=>{
+    if(e.key==='Backspace'&&!input.value){
+     let inputs=[...grid.querySelectorAll('input')];
+     inputs[inputs.indexOf(input)-1]?.focus();
+    }
+   });
+   cell.appendChild(input);
+  }
+  grid.appendChild(cell);
+ }
+}
+function drawClues(){
+ ['across','down'].forEach((id,dir)=>{
+  let box=document.getElementById(id);box.innerHTML='';
+  wordEntries.filter(p=>p.dir===dir).forEach(p=>{
+   let div=document.createElement('div');div.className='clue';
+   div.textContent=(wordEntries.indexOf(p)+1)+'. '+p.clue;
+   div.onclick=()=>{
+    document.querySelectorAll('.clue').forEach(x=>x.classList.remove('active'));
+    div.classList.add('active');
+    let r=p.r,c=p.c;
+    let inputs=[...document.querySelectorAll('#grid input')];
+    let first=inputs.find(x=>+x.dataset.r===r&&+x.dataset.c===c);
+    first?.focus();
+   };
+   box.appendChild(div);
+  });
+ });
+}
+function check(){
+ let correct=true;
+ wordEntries.forEach(p=>{
+  for(let k=0;k<p.a.length;k++){
+   let r=p.r+(p.dir===1?k:0),c=p.c+(p.dir===0?k:0);
+   if(entries[r][c]?.value!==p.a[k])correct=false;
+  }
+ });
+ let msg=document.getElementById('message');
+ if(correct){
+  solved[tier+'-'+level]=true;
+  document.getElementById('points').textContent=
+   Object.keys(solved).length*100;
+  document.getElementById('completed').textContent=Object.keys(solved).length;
+  msg.textContent='🎉 Perfect! You solved the crossword!';
+  clearInterval(timerInterval);
+  renderLevels();
+ }else msg.textContent='Almost there! Check your letters and try again.';
+}
+function hint(){
+ let empty=wordEntries.flatMap(p=>p.a.split('').map((letter,k)=>({
+  p,letter,k,r:p.r+(p.dir===1?k:0),c:p.c+(p.dir===0?k:0)
+ }))).find(x=>!entries[x.r][x.c].value);
+ if(!empty){document.getElementById('message').textContent='No empty squares left!';return}
+ entries[empty.r][empty.c].value=empty.letter;
+ let input=document.querySelector(`[data-r="${empty.r}"][data-c="${empty.c}"]`);
+ if(input)input.value=empty.letter;
+ document.getElementById('message').textContent='💡 One letter revealed!';
+}
+function reveal(){
+ wordEntries.forEach(p=>p.a.split('').forEach((letter,k)=>{
+  let r=p.r+(p.dir===1?k:0),c=p.c+(p.dir===0?k:0);
+  entries[r][c].value=letter;
+  let input=document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+  if(input)input.value=letter;
+ }));
+ document.getElementById('message').textContent='Answers revealed. Press check answers!';
+}
+renderLevels();loadLevel(0);
+</script>
+</body>
+</html>
